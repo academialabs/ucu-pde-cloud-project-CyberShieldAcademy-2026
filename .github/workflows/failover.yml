@@ -8,7 +8,7 @@ on:
         required: true
         default: false
       expected_slug:
-        description: 'Known pre-incident marker slug to verify in recovered data'
+        description: 'Exact pre-incident marker slug (1–80 lowercase letters, digits or hyphens)'
         type: string
         required: true
       incident_at:
@@ -25,6 +25,13 @@ jobs:
       - env:
           ISOLATED: ${{ inputs.primary_isolated }}
         run: test "$ISOLATED" = true
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate recovery marker
+        env:
+          EXPECTED_SLUG: ${{ inputs.expected_slug }}
+        run: python3 scripts/dr.py slug-check --expected-slug="$EXPECTED_SLUG"
   recover:
     needs: confirm-isolation
     uses: ./.github/workflows/terraform-operation.yml

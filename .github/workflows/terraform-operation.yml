@@ -164,7 +164,7 @@ jobs:
           if [ "$MEASURE_DR" = true ] && [ -f artifacts/selection.json ]; then
             extra+=(--selection artifacts/selection.json --incident-at "$INCIDENT_AT")
           fi
-          if [ -n "$EXPECTED_SLUG" ]; then extra+=(--expected-slug "$EXPECTED_SLUG"); fi
+          if [ -n "$EXPECTED_SLUG" ]; then extra+=("--expected-slug=$EXPECTED_SLUG"); fi
           python3 scripts/dr.py smoke --region "$REGION" --instance "$instance" "${extra[@]}" --output artifacts/result.json
       - uses: actions/upload-artifact@v4
         if: always()

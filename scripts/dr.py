@@ -89,9 +89,14 @@ def check_backend(path, expected_region):
         raise ValueError("Recovery backend must already be accessible in the recovery region; approve state migration first")
 
 
+def check_slug(slug):
+    if not slug or not re.fullmatch(r"[a-z0-9-]{1,80}", slug):
+        raise ValueError("Expected slug must be 1–80 lowercase letters, digits or hyphens. Enter the exact database slug.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["select", "smoke", "freeze", "backend-check"])
+    parser.add_argument("command", choices=["select", "smoke", "freeze", "backend-check", "slug-check"])
     parser.add_argument("--uri")
     parser.add_argument("--max-age-hours", type=float, default=2)
     parser.add_argument("--region")
@@ -102,6 +107,13 @@ def main():
     parser.add_argument("--output")
     parser.add_argument("--backend", type=Path)
     args = parser.parse_args()
+    if args.command == "slug-check" or (args.command == "smoke" and args.expected_slug is not None):
+        try:
+            check_slug(args.expected_slug)
+        except ValueError as error:
+            parser.error(str(error))
+        if args.command == "slug-check":
+            return
     if args.command == "backend-check":
         check_backend(args.backend, args.region)
         return
@@ -124,8 +136,6 @@ def main():
     commands = ["cloud-init status --wait", "systemctl is-active --quiet cybershield.service",
                 "curl --fail --silent --retry 12 --retry-all-errors --retry-delay 5 --max-time 5 http://127.0.0.1/health"]
     if args.expected_slug:
-        if not re.fullmatch(r"[a-z0-9-]{1,80}", args.expected_slug):
-            raise ValueError("Expected slug must contain lowercase letters, digits and hyphens")
         sql = "SELECT count(*) FROM lessons WHERE slug='" + args.expected_slug + "'"
         script = 'test "$(psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -Atc ' + shlex.quote(sql) + ')" = 1'
         commands.append("docker compose --project-directory /opt/cybershield --project-name cybershield exec -T db sh -ec " + shlex.quote(script))
