@@ -3,15 +3,26 @@ on:
   workflow_dispatch:
     inputs:
       expected_slug:
-        description: 'Marker written in the recovery database that must survive failback'
+        description: 'Exact B marker slug (1–80 lowercase letters, digits or hyphens)'
         type: string
         required: true
 permissions:
   contents: read
   id-token: write
 jobs:
-  freeze:
+  validate-marker:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate recovery marker
+        env:
+          EXPECTED_SLUG: ${{ inputs.expected_slug }}
+        run: python3 scripts/dr.py slug-check --expected-slug="$EXPECTED_SLUG"
+  freeze:
+    needs: validate-marker
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: region-b

@@ -41,6 +41,15 @@ class PlanGuardTests(unittest.TestCase):
 
 
 class BackupSelectionTests(unittest.TestCase):
+    def test_recovery_marker_requires_an_exact_slug(self):
+        for slug in ("dr-b-20261129", "a" * 80):
+            with self.subTest(slug=slug):
+                dr.check_slug(slug)
+        for slug in (None, "", "DR-B", "dr_b", "dr b", "dr-b ", "a" * 81):
+            with self.subTest(slug=slug):
+                with self.assertRaisesRegex(ValueError, "exact database slug"):
+                    dr.check_slug(slug)
+
     def test_checksum_validation_before_returning_pinned_uri(self):
         content = b"test-backup"
         manifest = {"format_version": 1, "dump": "postgres-20261125T000000000000Z-12345678.dump",

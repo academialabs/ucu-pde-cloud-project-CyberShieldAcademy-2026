@@ -102,6 +102,11 @@ recording link with the workflow artifacts.
 5. Review/approve B compute teardown. Bucket B and state remain. Save outputs,
    logs and resource-removal evidence. A remains the sole writer.
 
+Enter the exact marker slug from the database, using 1–80 lowercase letters,
+digits or hyphens. If Terraform already applied and verification failed on the
+input, keep B fenced and verify health and the exact marker against the existing
+A instance before switching users or approving B teardown.
+
 If anything fails after fencing B, do not casually remove the fence: A might
 already be serving writes. Inspect both sides and select one authoritative writer.
 To deliberately abandon failback, ensure A is off/fenced before removing
