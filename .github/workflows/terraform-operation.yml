@@ -149,7 +149,8 @@ jobs:
           bash scripts/tf.sh "$REGION_KEY" init
           bash scripts/tf.sh "$REGION_KEY" apply "$PWD/artifacts/review.tfplan"
       - name: Verify recovery and record results
-        if: inputs.operation != 'teardown'
+        # Normal B deployment provisions backup storage only, with no EC2 output.
+        if: inputs.operation != 'teardown' && (inputs.region_key != 'region-b' || inputs.operation == 'recover')
         env:
           REGION_KEY: ${{ inputs.region_key }}
           REGION: ${{ vars.AWS_REGION }}
@@ -159,7 +160,10 @@ jobs:
         run: |
           set -euo pipefail
           instance=$(bash scripts/tf.sh "$REGION_KEY" output -raw instance_id)
-          if [ "$instance" = null ] || [ -z "$instance" ]; then exit 0; fi
+          if [ "$instance" = null ] || [ -z "$instance" ]; then
+            echo 'Expected a compute instance for application verification' >&2
+            exit 1
+          fi
           extra=()
           if [ "$MEASURE_DR" = true ] && [ -f artifacts/selection.json ]; then
             extra+=(--selection artifacts/selection.json --incident-at "$INCIDENT_AT")
